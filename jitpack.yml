@@ -1,0 +1,10 @@
+# JitPack build configuration for TickTree (PLAN.md §12.1).
+# Pin the JDK so JitPack builds with a known toolchain; TickTree emits Java 8 bytecode
+# via `--release 8` in each module regardless of the build JDK.
+jdk:
+  - openjdk17
+
+# NOTE (Phase 9): publishing config (maven-publish) is not wired up yet. Once it is, JitPack
+# will build the two modules and expose them as:
+#   com.github.N0v4ont0p.ticktree:ticktree-core:<tag>
+#   com.github.N0v4ont0p.ticktree:ticktree-ftc:<tag>

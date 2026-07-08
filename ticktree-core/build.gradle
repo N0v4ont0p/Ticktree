@@ -1,0 +1,34 @@
+// ticktree-core — the pure-Java behavior-tree engine.
+//
+// HARD RULE (PLAN.md §6, §8.2): this module has ZERO non-test dependencies. No Android, no FTC
+// SDK, no third-party runtime/compile libraries. It must be fully unit-testable off-robot.
+
+plugins {
+    id 'java-library'
+}
+
+// Java 8 BYTECODE via `--release 8` (PLAN.md §8.4 explicitly prefers --release over the older
+// sourceCompatibility/targetCompatibility properties: --release also validates that only Java 8
+// APIs are used, which the toolchain-on-JDK-21 build would not otherwise catch).
+tasks.withType(JavaCompile).configureEach {
+    options.release = 8
+}
+
+repositories {
+    mavenCentral()   // test dependencies only
+}
+
+dependencies {
+    // ── TEST-ONLY (JUnit 5 + jqwik + AssertJ, per PLAN.md §10). NOTHING on the main classpath. ──
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'net.jqwik:jqwik:1.8.4'              // property-based invariants (PLAN §10.2)
+    testImplementation 'org.assertj:assertj-core:3.25.3'    // fluent assertions
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform {
+        includeEngines 'junit-jupiter', 'jqwik'
+    }
+}

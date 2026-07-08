@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      # Builds and tests both modules. TickTree emits Java 8 bytecode via `--release 8`;
+      # no Android SDK / emulator is required (ticktree-ftc's AAR deps are compileOnly and
+      # currently disabled — see ticktree-ftc/build.gradle). Matches the local `./gradlew build`.
+      - name: Build
+        run: ./gradlew build --no-daemon --stacktrace

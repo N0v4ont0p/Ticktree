@@ -1,0 +1,11 @@
+// TickTree — root build file.
+// A behavior-tree decision-making engine for FTC robotics. See PLAN.md.
+// Per-module configuration lives in each module's own build.gradle; this root file only
+// carries the shared coordinates. Publishing config is added later (PLAN.md §12, Phase 9).
+
+allprojects {
+    // JitPack derives the real group from the GitHub path (com.github.N0v4ont0p.ticktree);
+    // this local value keeps off-JitPack builds coherent.
+    group = 'com.github.N0v4ont0p.ticktree'
+    version = '0.0.1-SNAPSHOT'
+}

@@ -1,0 +1,6 @@
+// TickTree — Gradle settings.
+// Repo: github.com/N0v4ont0p/ticktree  ·  JitPack group: com.github.N0v4ont0p.ticktree
+rootProject.name = 'ticktree'
+
+include ':ticktree-core'   // pure Java 8, zero Android/FTC-SDK dependency
+include ':ticktree-ftc'    // FTCLib/SolversLib/SDK bridge (compileOnly), depends on core
