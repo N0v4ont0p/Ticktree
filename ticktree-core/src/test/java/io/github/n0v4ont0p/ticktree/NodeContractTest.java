@@ -11,24 +11,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** Phase 1 contract invariants + the Phase-2-readiness nesting proof (PLAN.md §18 Phase 1, §6.1). */
 class NodeContractTest {
 
-    /** A leaf returning a scripted status sequence, counting lifecycle calls. Extends AbstractNode,
-     *  so its activation lifecycle is driven automatically by {@code tick()}. */
-    static final class ScriptedLeaf extends AbstractNode {
-        private final Status[] script;
-        private int i = 0;
-        int onEnterCount = 0, tickCount = 0, haltCount = 0;
-
-        ScriptedLeaf(Status... script) { this.script = script; }
-
-        @Override protected void onEnter(Blackboard bb) { onEnterCount++; i = 0; }
-        @Override protected Status doTick(Blackboard bb) {
-            tickCount++;
-            return script[Math.min(i++, script.length - 1)];   // clamp: last status repeats
-        }
-        @Override protected void doHalt(Blackboard bb) { haltCount++; }
-        @Override public String name() { return "scripted"; }
-    }
-
     /** A hand-written stand-in for a real Phase 2 composite: a minimal sequence-like driver that
      *  ticks {@code a}, and on a's SUCCESS ticks {@code b}. It does ZERO onEnter/activation
      *  bookkeeping on its children — it only decides WHEN to tick/halt them. If activation
