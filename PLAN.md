@@ -845,18 +845,28 @@ ticktree/                       (root Gradle project; git repo N0v4ont0p/ticktre
 ├── jitpack.yml                  (JDK selection + build config for JitPack, §12)
 ├── ticktree-core/              (pure Java 8, ZERO Android/FTC dependency)
 │   └── build.gradle             (java-library; JUnit5 + jqwik test deps; no SDK)
-└── ticktree-ftc/               (the bridge; compileOnly FTCLib + SolversLib + FTC SDK)
-    └── build.gradle             (depends on ticktree-core; compileOnly the rest)
+└── ticktree-ftc/               (the bridge; Android library; compileOnly FTCLib + SolversLib + FTC SDK)
+    └── build.gradle             (com.android.library; depends on ticktree-core; compileOnly the rest)
 ```
+
+**Note (resolved Round 4): `ticktree-ftc` is an Android library module (`com.android.library`),
+not a plain `java-library`.** FTCLib (`org.ftclib.ftclib:core`), SolversLib (`org.solverslib:core`),
+and the FTC SDK (`org.firstinspires.ftc:*`) are all published as Android **AAR** artifacts, which
+only the Android Gradle Plugin can resolve — a plain `java-library` cannot `compileOnly` against an
+AAR. So the bridge is Android-typed (namespace `io.github.n0v4ont0p.ticktree.ftc`, `compileSdk 34`,
+`minSdk 24`) and produces an `.aar`. **`ticktree-core` is unaffected** — it remains a pure
+`java-library` producing a `.jar` with zero Android/FTC deps, fully off-robot-testable. That
+off-robot-testability claim was always specific to the core; the bridge's entire job is binding to
+Android-native FTC libraries, so it was never off-robot-testable in the same sense.
 
 ### 8.2 Dependency graph
 
 ```
-ticktree-core   →  (nothing but the JDK + test-scope JUnit5/jqwik/AssertJ)
-ticktree-ftc    →  api      ticktree-core
-                    compileOnly  FTCLib (org.ftclib.ftclib:core)         [not runtime]
-                    compileOnly  SolversLib (org.solverslib:core)        [not runtime]
-                    compileOnly  FTC SDK (RobotCore etc.)                [not runtime]
+ticktree-core   →  (nothing but the JDK + test-scope JUnit5/jqwik/AssertJ)              [java-library → .jar]
+ticktree-ftc    →  api      ticktree-core                                              [com.android.library → .aar]
+                    compileOnly  FTCLib (org.ftclib.ftclib:core:2.1.1)     [AAR, not runtime]
+                    compileOnly  SolversLib (org.solverslib:core:0.3.4)    [AAR, not runtime]
+                    compileOnly  FTC SDK (org.firstinspires.ftc:RobotCore/Hardware/FtcCommon:11.0.0) [AAR, not runtime]
 consumer (team)  →  implementation ticktree-core (transitively via -ftc)
                     implementation ticktree-ftc
                     + the team's OWN existing FTCLib OR SolversLib OR SDK (they already have it)
@@ -1083,7 +1093,14 @@ current file organization of both suites — confirm by browsing the repos when 
   toolchain while we emit Java 8 bytecode.
 - **`maven-publish` plugin** configured in each module so JitPack finds publishable artifacts;
   JitPack publishes all modules of a multi-module build
-  ([JitPack docs](https://docs.jitpack.io/)).
+  ([JitPack docs](https://docs.jitpack.io/)). For `ticktree-core` (java-library) this is the
+  standard `from components.java`; for `ticktree-ftc` (Android library) it uses the AGP release
+  variant — `android { publishing { singleVariant('release') } }` plus an `afterEvaluate`
+  `release(MavenPublication) { from components.release }` (the shape JitPack actually builds).
+- **JitPack + Android (verified Round 4):** JitPack's build image ships the Android SDK with
+  `ANDROID_HOME` preset, so an Android library module builds with no extra `jitpack.yml` setup —
+  the `jdk: openjdk17` pin is the only requirement (AGP needs JDK 17+)
+  ([JitPack Android docs](https://docs.jitpack.io/android/)).
 - **Known multi-module gotcha (verified):** consumers of multi-module JitPack projects have hit
   "can't resolve classes" when inter-subproject dependencies aren't declared as `api`
   (JitPack issues [#4922](https://github.com/jitpack/jitpack.io/issues/4922),
@@ -1371,12 +1388,14 @@ repo. **Depends on:** George's §19 sign-off.
 - [ ] Root Gradle multi-module skeleton (`settings.gradle` includes `-core` and `-ftc`).
 - [ ] `-core` `build.gradle`: `java-library`, `--release 8`, JUnit5 + jqwik + AssertJ test deps,
       **no** Android/SDK deps.
-- [ ] `-ftc` `build.gradle`: `api project(':ticktree-core')`, `compileOnly` FTCLib +
-      SolversLib + FTC SDK.
-- [ ] `jitpack.yml` with JDK pinned.
-- [ ] CI workflow stub (build + test on JDK matrix).
-**Acceptance criteria:** `./gradlew build` succeeds on a clean checkout producing two empty jars;
-CI green; `-core` has zero non-test dependencies (verify with `./gradlew :ticktree-core:dependencies`).
+- [ ] `-ftc` `build.gradle`: **`com.android.library`** (AAR deps require AGP — resolved Round 4),
+      `api project(':ticktree-core')`, `compileOnly` FTCLib + SolversLib + FTC SDK (all AARs).
+- [ ] `jitpack.yml` with JDK pinned (openjdk17 — AGP needs 17+).
+- [ ] CI workflow: build on Temurin 17 **+ Android SDK setup** (`android-actions/setup-android`).
+**Acceptance criteria (met Round 2 bootstrap + Round 4 fix):** `./gradlew build` succeeds on a
+clean checkout producing `ticktree-core-*.jar` and `ticktree-ftc-*.aar`; CI green; `-core` has zero
+non-test dependencies (`./gradlew :ticktree-core:dependencies`); `-ftc` resolves FTCLib/SolversLib/
+SDK on `releaseCompileClasspath` but **not** on `releaseRuntimeClasspath` (compileOnly).
 
 ### Phase 1 — Core Node Model & Status
 **Objective:** the type foundation. **Depends on:** Phase 0.
@@ -1450,10 +1469,15 @@ reference tree (post-warmup); documented in the README as a guarantee.
       (§9.2), each a separate class (no shared static reference to either Command type).
 - [ ] `OpModeTreeRunner` for iterative `OpMode` and `LinearOpMode`, auto-halting on stop.
 - [ ] Gamepad/Telemetry conveniences.
-- [ ] Bridge compiles against `compileOnly` FTCLib + SolversLib + SDK.
+- [ ] Bridge compiles against `compileOnly` FTCLib + SolversLib + SDK (Android library module;
+      compileOnly deps confirmed resolvable since Round 4 — revisit `compileSdk` for the live
+      season SDK here).
 **Acceptance criteria:** bridge compiles with both deps resolved; a smoke test (with a fake
 Command) proves the lifecycle mapping incl. `end(true)` on halt; **manual on-robot check**: a
 real OpMode ticks a tree and halts cleanly on Stop (recorded as the dogfood milestone).
+*Note: `ticktree-ftc` unit tests, if any, run as Android `test` (local JVM) rather than the core's
+plain JUnit — its whole purpose is bridging Android-native FTC types, so deep off-robot testing
+lives in the core, not here.*
 
 ### Phase 8 — Docs, Quickstart & Examples
 **Objective:** the adoption artifacts (§13-14). **Depends on:** Phases 1-7.

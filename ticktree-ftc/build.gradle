@@ -1,55 +1,59 @@
 // ticktree-ftc — the FTC bridge module (FTCLib / SolversLib / FTC SDK adapters).
 //
-// This module exposes the neutral functional adapter that maps FTCLib and SolversLib Commands
-// onto TickTree leaf nodes (PLAN.md §9). Its third-party FTC dependencies are compileOnly so
-// that NEITHER FTCLib NOR SolversLib is forced on consumers at runtime (PLAN.md §8.2, §12.1).
-
+// This is an ANDROID LIBRARY module (com.android.library), NOT a plain java-library: FTCLib,
+// SolversLib, and the FTC SDK are all published as Android AAR artifacts, which only the Android
+// Gradle Plugin can resolve. ticktree-core stays a pure java-library (PLAN.md §8, §12, §9).
 plugins {
-    id 'java-library'
+    id 'com.android.library' version '8.5.2'
+    id 'maven-publish'
 }
 
-tasks.withType(JavaCompile).configureEach {
-    options.release = 8
+android {
+    namespace = 'io.github.n0v4ont0p.ticktree.ftc'
+    compileSdk = 34            // current-enough, installed locally, AGP-8.5 compatible; real target set at Phase 7
+
+    defaultConfig {
+        minSdk = 24            // Control Hub is Android 7.1 / API 25; 24 stays at/under that floor
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8   // Java 8 bytecode (Android idiom; core uses --release 8)
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+
+    publishing {
+        singleVariant('release')   // the variant JitPack publishes (PLAN.md §12)
+    }
 }
 
 repositories {
-    mavenCentral()                                          // FTCLib + FTC SDK artifacts
+    google()                                                // androidx.* (transitive deps of FTCLib/SDK)
+    mavenCentral()                                          // FTCLib + FTC SDK
     maven { url = 'https://repo.dairy.foundation/releases' } // SolversLib (Seattle Solvers)
 }
 
 dependencies {
-    // Core is exposed to consumers via `api` (NOT `implementation`) — DELIBERATE. PLAN.md §12.1:
-    // JitPack multi-module consumers have hit "cannot resolve classes" when an inter-subproject
-    // dependency is `implementation`; `api` exposes ticktree-core transitively so it resolves.
+    // Core exposed via `api` (not implementation) so JitPack multi-module consumers resolve it
+    // transitively (PLAN.md §12.1).
     api project(':ticktree-core')
 
-    // ─────────────────────────────────────────────────────────────────────────────────────────
-    // TODO(Phase 7 — bridge implementation): compileOnly FTC dependencies. Coordinates VERIFIED
-    // 2026-07-08, but currently DISABLED because all three are published as Android **AAR**
-    // artifacts, and a plain `java-library` module CANNOT resolve an AAR on its compile classpath
-    // (that needs the Android Gradle Plugin `com.android.library`, or an aar→classes transform).
-    // Enabling these lines as-is would BREAK `./gradlew build`. They are left here, verified and
-    // ready, to be wired up in Phase 7 once the AAR-resolution mechanism is chosen (convert this
-    // module to com.android.library, or extract classes.jar via an artifact transform).
-    //
-    //   FTCLib     org.ftclib.ftclib:core:2.1.1              (mavenCentral · AAR · last pub ~2022)
-    //   SolversLib org.solverslib:core:0.3.4                 (repo.dairy.foundation · AAR · active fork)
-    //   FTC SDK    org.firstinspires.ftc:RobotCore:11.0.0    (mavenCentral · AAR)
-    //              org.firstinspires.ftc:Hardware:11.0.0     (Gamepad, HardwareMap, ...)
-    //              org.firstinspires.ftc:FtcCommon:11.0.0    (OpMode registration, ...)
-    //
-    // compileOnly 'org.ftclib.ftclib:core:2.1.1'
-    // compileOnly 'org.solverslib:core:0.3.4'
-    // compileOnly 'org.firstinspires.ftc:RobotCore:11.0.0'
-    // compileOnly 'org.firstinspires.ftc:Hardware:11.0.0'
-    // compileOnly 'org.firstinspires.ftc:FtcCommon:11.0.0'
-    // ─────────────────────────────────────────────────────────────────────────────────────────
-
-    testImplementation platform('org.junit:junit-bom:5.10.2')
-    testImplementation 'org.junit.jupiter:junit-jupiter'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // FTC deps are compileOnly — neither FTCLib nor SolversLib is forced on consumers, and each
+    // team already has whichever it uses (PLAN.md §8.2, §9). Coordinates verified 2026-07-08
+    // (Round 2); all are AARs, which is why this module must be Android-typed.
+    compileOnly 'org.ftclib.ftclib:core:2.1.1'
+    compileOnly 'org.solverslib:core:0.3.4'
+    compileOnly 'org.firstinspires.ftc:RobotCore:11.0.0'
+    compileOnly 'org.firstinspires.ftc:Hardware:11.0.0'
+    compileOnly 'org.firstinspires.ftc:FtcCommon:11.0.0'
 }
 
-test {
-    useJUnitPlatform()
+// AGP builds the `release` component only after evaluation (PLAN.md §12; JitPack Android docs).
+afterEvaluate {
+    publishing {
+        publications {
+            release(MavenPublication) {
+                from components.release
+            }
+        }
+    }
 }
