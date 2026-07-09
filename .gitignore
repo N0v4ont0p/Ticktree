@@ -21,3 +21,6 @@ local.properties
 
 # Stray non-project tool cache (not part of TickTree)
 .impeccable/
+
+# jqwik property-test database (regenerated each run)
+.jqwik-database
