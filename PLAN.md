@@ -477,33 +477,70 @@ Guiding principles:
 enum Status { SUCCESS, FAILURE, RUNNING }   // the three tick-return values (§3.1)
 ```
 
-The `Node` interface contract (conceptual — pseudocode, not final API):
+The `Node` interface is the **driver-facing** contract — a driver (a composite for its children,
+`BehaviorTree` for the root) only ever calls `tick`/`halt` and never manages activation
+bookkeeping itself:
 
 ```
 interface Node {
-    // Called once per activation, the first tick after being (re)entered.
-    // Reset all internal state here. Default no-op for stateless nodes.
-    default void onEnter(Blackboard bb) {}
-
-    // Called every tick while active. Returns SUCCESS / FAILURE / RUNNING.
+    // Called every tick. Returns SUCCESS / FAILURE / RUNNING.
+    // For AbstractNode, this ALSO drives the activation lifecycle (see below).
     Status tick(Blackboard bb);
 
-    // Called when this node (or an ancestor) is preempted while RUNNING,
-    // OR when it returns a terminal status and the parent moves on.
-    // MUST stop any actuators / side effects this node owns.
-    default void halt(Blackboard bb) {}
+    // Preempt a RUNNING node: stop actuators/side effects and reset it. Safe no-op if idle.
+    void halt(Blackboard bb);
 
     // Stable identity for telemetry/introspection.
     String name();
 }
 ```
 
+**`onEnter` is NOT on the public `Node` contract — it is an internal hook auto-invoked by
+`tick`.** Activation bookkeeping ("is this a fresh activation or a continuing RUNNING one?") lives
+in ONE place, the `AbstractNode` base class, via a template-method `tick`. This is deliberate
+(resolved Round 5): if each of the five Phase-2 composites had to re-implement onEnter/active
+bookkeeping at its call sites, that would multiply pitfall #1 (§3.5, tree state leaking across
+ticks) by five. Instead every real node extends `AbstractNode` and every driver stays "dumb" —
+calling `tick()` alone yields correct once-per-activation semantics for free. This mirrors
+BehaviorTree.CPP, whose `tick()` self-manages `onStart` (§3.2).
+
+```
+abstract class AbstractNode implements Node {
+    private boolean active = false;
+
+    final Status tick(Blackboard bb) {                 // fixed entry point
+        if (!active) { onEnter(bb); active = true; }    // onEnter exactly once per activation
+        Status s = doTick(bb);                          // subclass's real logic
+        if (s != RUNNING) active = false;               // terminal → next tick re-enters
+        return s;
+    }
+    final void halt(Blackboard bb) {
+        if (active) { doHalt(bb); active = false; }      // resets so next tick is fresh
+    }
+    protected void onEnter(Blackboard bb) {}            // hook: reset per-activation state
+    protected abstract Status doTick(Blackboard bb);    // subclass implements this
+    protected void doHalt(Blackboard bb) {}             // hook: stop actuators on preempt
+}
+```
+
+Leaves and composites implement `doTick` (+ `name`), never the lifecycle plumbing. `Condition`
+and `Action` extend `AbstractNode`; `Condition.doTick` wraps a `evaluate()` and enforces the
+no-RUNNING rule. `halt()` stays **externally invoked** by whichever driver decides to preempt
+(the root's `BehaviorTree`, or a composite abandoning a child) — only the driver knows when
+abandonment happens — but the *reset* it triggers is handled inside `AbstractNode`.
+
 **Contract invariants (enforced by tests, §10):**
-- A node that returned `SUCCESS`/`FAILURE` on tick *t* must, if ticked again as a fresh
-  activation, first receive `onEnter`. (No stale state — pitfall #1.)
-- `halt()` on a node that is not RUNNING is a safe no-op.
-- After `halt()`, the node is back to its pre-activation state.
-- A `Condition` (a `Node` subtype) MUST return only `SUCCESS`/`FAILURE`, never `RUNNING`.
+- Calling `tick()` on a node that returned `SUCCESS`/`FAILURE` last activation automatically runs
+  `onEnter` again first (no stale state — pitfall #1); the caller does nothing special.
+- `onEnter` fires **once per activation, not once per tick** (a node RUNNING across N ticks enters
+  once).
+- `halt()` on a node that is not active is a safe no-op; after `halt()`, the node is back to its
+  pre-activation state and the next `tick()` re-enters.
+- A `Condition` MUST return only `SUCCESS`/`FAILURE`, never `RUNNING` (a RUNNING/null return throws
+  `IllegalStateException`).
+- **Nesting proof:** a dumb driver that only decides *when* to `tick()`/`halt()` its children —
+  with zero activation bookkeeping of its own — gets correct per-child activation semantics for
+  free (tested with a hand-written fake parent ahead of the real Phase 2 composites).
 
 ### 6.2 Composite nodes — Sequence, Selector, Parallel (full policy matrix)
 

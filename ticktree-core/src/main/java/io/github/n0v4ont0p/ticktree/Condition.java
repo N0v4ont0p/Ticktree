@@ -3,17 +3,17 @@ package io.github.n0v4ont0p.ticktree;
 /**
  * A leaf that tests state and returns only SUCCESS or FAILURE — never RUNNING (PLAN.md §6.1, §6.4).
  *
- * <p>Implement {@link #evaluate}; do not override {@link #tick}. The default {@code tick} enforces
- * the no-RUNNING contract at runtime: a condition that returns RUNNING (or null) throws
- * {@link IllegalStateException} rather than silently corrupting composite arbitration.
+ * <p>Implement {@link #evaluate}. The no-RUNNING contract is enforced at runtime: a condition that
+ * returns RUNNING (or null) throws {@link IllegalStateException} rather than silently corrupting
+ * composite arbitration. Activation lifecycle is inherited from {@link AbstractNode}.
  */
-public interface Condition extends Node {
+public abstract class Condition extends AbstractNode {
 
     /** Test the condition. MUST return SUCCESS or FAILURE, never RUNNING. */
-    Status evaluate(Blackboard bb);
+    protected abstract Status evaluate(Blackboard bb);
 
     @Override
-    default Status tick(Blackboard bb) {
+    protected final Status doTick(Blackboard bb) {
         Status s = evaluate(bb);
         if (s == null || s == Status.RUNNING) {
             throw new IllegalStateException(
