@@ -78,6 +78,19 @@ class BlackboardTest {
         assertThat(bb.get(b)).isNull();
     }
 
+    @Test void getRequiredReturnsValueWhenSet() {
+        Key<Integer> n = Key.of("count", Integer.class);
+        bb.set(n, 3);
+        assertThat(bb.getRequired(n)).isEqualTo(3);
+    }
+
+    @Test void getRequiredThrowsNamingKeyWhenUnset() {
+        Key<Integer> n = Key.of("count", Integer.class);
+        assertThatThrownBy(() -> bb.getRequired(n))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("count");   // message names the key
+    }
+
     @Test void setRejectsNullValue() {
         assertThatThrownBy(() -> bb.set(Key.of("n", String.class), null))
             .isInstanceOf(IllegalArgumentException.class);

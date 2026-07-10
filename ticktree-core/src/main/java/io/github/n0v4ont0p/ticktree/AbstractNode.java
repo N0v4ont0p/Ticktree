@@ -13,7 +13,10 @@ package io.github.n0v4ont0p.ticktree;
  */
 public abstract class AbstractNode implements Node {
 
-    private boolean active = false;   // true between onEnter and the terminal tick / halt
+    static final Node[] NO_CHILDREN = new Node[0];
+
+    private boolean active = false;      // true between onEnter and the terminal tick / halt
+    private Status lastStatus = null;    // most recent tick() return, for introspection (§6.8)
 
     @Override
     public final Status tick(Blackboard bb) {
@@ -25,7 +28,24 @@ public abstract class AbstractNode implements Node {
         if (s != Status.RUNNING) {
             active = false;   // terminal — next tick starts a fresh activation
         }
+        lastStatus = s;       // single field write, no allocation — always on, not "telemetry work"
         return s;
+    }
+
+    /** The most recent status this node returned from {@link #tick}, or null if never ticked (§6.8). */
+    public final Status lastStatus() {
+        return lastStatus;
+    }
+
+    /** Whether this node is mid-activation (last tick returned RUNNING and it hasn't been halted). */
+    public final boolean isActive() {
+        return active;
+    }
+
+    /** This node's children, for the introspection walk (§6.8). Empty for leaves; overridden by
+     *  {@link Composite} and {@link Decorator}. Package-private — not part of the public Node API. */
+    Node[] children() {
+        return NO_CHILDREN;
     }
 
     @Override

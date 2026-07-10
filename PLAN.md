@@ -719,19 +719,24 @@ semantics itself. **`[UNVERIFIED — needs manual confirmation]`**: exact SDK en
 actuator-zeroing behavior across SDK 11.x — verify against the FtcRobotController source before
 documenting it as a guarantee.
 
-### 6.7 API ergonomics — fluent builder (example sketches, pseudocode)
+### 6.7 API ergonomics — fluent builder (final API)
 
-Trees are built with a fluent, statically-typed builder. Illustrative sketches (NOT final API):
+Trees are built by nesting **static factory functions** (static-imported from `TickTree`) — pure
+code, compile-checked, no reflection or string lookup — then naming and binding the tree with
+`TickTree.tree(name).root(node).build(blackboard)`. These are the **actual** built-and-tested
+API (Round 9), not sketches:
 
 ```java
+import static io.github.n0v4ont0p.ticktree.TickTree.*;
+
 // TeleOp: driver-controlled, with an auto-score behavior that yields to the driver,
 // and an endgame park that preempts everything.
-BehaviorTree tree = TickTree.tree("teleop")
-    .reactiveSelector(                          // priority arbitration, re-evaluated each loop
+BehaviorTree tree = TickTree.tree("teleop").root(
+    reactiveSelector(                              // priority arbitration, re-evaluated each loop
         // Highest priority: endgame park (guard preempts everything below when true)
         guard(() -> matchTimer.inEndgame(),
             sequence(
-                action("driveToPark", parkAction),   // wraps a Road Runner / Pedro follower
+                action("driveToPark", parkAction),     // a StatefulAction wrapping a RR/Pedro follower
                 action("engageHang",   hangAction)
             )
         ),
@@ -746,19 +751,19 @@ BehaviorTree tree = TickTree.tree("teleop")
         // Fallback: hand control to the driver
         action("driverControl", driverControlAction)
     )
-    .build(clock, blackboard);
+).build(blackboard);
 
 // In loop():
-tree.tick();
+tree.tick();     // zero-arg — the Blackboard was bound at build()
 // In stop():
 tree.halt();
 ```
 
 ```java
 // Autonomous: conditional on a detected element, with a timeout safety net.
-BehaviorTree auto = TickTree.tree("auto")
-    .sequence(
-        action("scanElement", scanAction),                 // writes blackboard "element"
+BehaviorTree auto = TickTree.tree("auto").root(
+    sequence(
+        action("scanElement", bb -> { bb.set(ELEMENT, scan()); return SUCCESS; }),  // writes blackboard
         selector(
             guard(bb -> bb.get(ELEMENT) == LEFT,   action("scoreLeft",   scoreLeftAction)),
             guard(bb -> bb.get(ELEMENT) == CENTER, action("scoreCenter", scoreCenterAction)),
@@ -766,13 +771,30 @@ BehaviorTree auto = TickTree.tree("auto")
         ),
         timeout(seconds(5), action("park", parkAction))
     )
-    .build(clock, blackboard);
+).build(blackboard);
 ```
 
-Ergonomic commitments: node factories read like the strategy; memory/reactive is visible in the
-method name; guards read as `guard(condition, child)`; every node can take an optional name
-string for telemetry; the builder validates structure at `build()` (e.g. a decorator with no
-child is a build-time error).
+Ergonomic commitments (all met): node factories read like the strategy; memory/reactive is
+visible in the method name (`sequence`/`reactiveSequence`, `selector`/`reactiveSelector`); guards
+read as `guard(condition, child)` — the condition is a `BooleanSupplier` (`() -> ...`) or a
+`Predicate<Blackboard>` (`bb -> ...`), distinguished by arity; leaves take an optional name plus a
+functional body (`Supplier<Status>`, `Function<Blackboard,Status>`, `StatefulAction`, or `run(name,
+Runnable)`); structure is validated at build/construction (empty composite → construction-time
+`IllegalArgumentException`; missing root → `build()`-time `IllegalStateException`).
+
+**Decision — Blackboard threading (§6.7 tension 2):** `Node.tick(Blackboard)` stays as-is
+internally; **`BehaviorTree` is the seam** — it binds the Blackboard once at `build()` and exposes
+zero-argument `tick()`/`halt()` that forward to `root.tick(boundBlackboard)`. OpMode code never
+passes the blackboard per tick.
+
+**Decision — TimeSource threading (§6.7 tension 1):** the time-based factories default to the
+shared `SystemTimeSource.INSTANCE`, and **each also has an explicit-`TimeSource` overload**
+(`timeout(dur, clock, child)`, etc.). Rejected: a `build()`-time pass that walks the tree and
+rebinds a clock into every time decorator — unnecessary machinery. Because every factory returns a
+plain `Node`, a deterministic test either uses the explicit-clock overload or drops a raw
+`new Timeout(dur, fakeClock, child)` in as a child; either way the Phase 3 "tests never sleep,
+always FakeClock" invariant holds through the fluent API. Real robot code uses the default and
+never thinks about clocks.
 
 ### 6.8 Debug / telemetry introspection design
 
@@ -919,21 +941,33 @@ FTCLib/SolversLib themselves (they already do). This must be **loudly documented
 
 ### 8.3 Package structure (within `ticktree-core`)
 
+**Actual layout (as built through Phase 5): a single flat package** `io.github.n0v4ont0p.ticktree`.
+The Round 1 sketch proposed subpackages (`composite/`, `decorator/`, …); in practice a flat package
+has been simpler and keeps the base-class machinery (`AbstractNode`, `Composite`, `Decorator`,
+`MemoryComposite`, `ReactiveComposite`) package-private without cross-package visibility ceremony.
+Public surface is deliberately small; the base classes and functional leaf adapters are
+package-private.
+
 ```
-io.github.n0v4ont0p.ticktree
-├── Status                     enum
-├── Node, Condition, Action    core interfaces
-├── BehaviorTree               built tree (tick/halt/introspect entry point)
-├── TickTree                   fluent builder entry point (static factories)
-├── composite/                 Sequence, ReactiveSequence, Selector, ReactiveSelector, Parallel
-├── decorator/                 Inverter, ForceSuccess, ..., Guard, Timeout, Cooldown, ...
-├── leaf/                      InstantAction, StatefulActionAdapter, ConditionAdapter
-├── blackboard/                Blackboard, Key
-├── time/                      TimeSource, SystemTimeSource, (test) FakeClock
-└── introspect/                TreeVisitor, NodeSnapshot, telemetry formatting
+io.github.n0v4ont0p.ticktree   (one flat package)
+├── Status                                   enum (public)
+├── Node                                     public interface (tick/halt/name)
+├── AbstractNode                             public base: activation lifecycle + lastStatus()/isActive()
+├── Condition, Action                        public abstract leaf bases
+├── StatefulAction                           public interface (onStart/onRunning/onHalt)
+├── BehaviorTree                             public: built tree; zero-arg tick()/halt()
+├── TickTree                                 public: static node factories + tree(name).root(..).build(bb)
+├── Composite (pkg), MemoryComposite (pkg), ReactiveComposite (pkg)
+├── Sequence, ReactiveSequence, Selector, ReactiveSelector, Parallel   (public composites)
+├── Decorator (pkg) + Inverter, ForceSuccess, ForceFailure, Repeat, RepeatForever, Retry,
+│                       Timeout, Cooldown, RateLimit, Delay, RunOnce, Guard, Subtree   (public)
+├── FunctionalAction (pkg), StatefulActionNode (pkg), FunctionalCondition (pkg)   (leaf adapters)
+├── Blackboard, Key                          public: typed store + typed handle
+├── TimeSource, SystemTimeSource             public clock (FakeClock lives in test sources)
+└── TreeVisitor, NodeSnapshot                public introspection (§6.8)
 ```
 
-*(Package root: `io.github.n0v4ont0p.ticktree`.)*
+*(“(pkg)” = package-private, not part of the public API. Package root: `io.github.n0v4ont0p.ticktree`.)*
 
 ### 8.4 Bytecode target rationale
 

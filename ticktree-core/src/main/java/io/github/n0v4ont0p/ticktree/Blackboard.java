@@ -37,6 +37,19 @@ public final class Blackboard {
         return key.type().cast(store.get(key));
     }
 
+    /**
+     * The value stored under {@code key}, or throws {@link IllegalStateException} (naming the key)
+     * if unset. Use this in a guard/condition that requires a key to be present, so it fails
+     * immediately and legibly at the real call site instead of NPEing on unboxing elsewhere.
+     */
+    public <T> T getRequired(Key<T> key) {
+        Object v = store.get(key);   // set() rejects null, so absent <=> null here
+        if (v == null) {
+            throw new IllegalStateException("required blackboard key " + key + " is not set");
+        }
+        return key.type().cast(v);
+    }
+
     /** The value stored under {@code key}, or {@code defaultValue} if unset. */
     public <T> T getOrDefault(Key<T> key, T defaultValue) {
         Object v = store.get(key);

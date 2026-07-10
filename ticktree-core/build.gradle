@@ -12,6 +12,7 @@ plugins {
 // APIs are used, which the toolchain-on-JDK-21 build would not otherwise catch).
 tasks.withType(JavaCompile).configureEach {
     options.release = 8
+    options.encoding = 'UTF-8'   // source has UTF-8 chars (e.g. the ▸ in the introspection path)
 }
 
 repositories {

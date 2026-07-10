@@ -24,4 +24,9 @@ abstract class Composite extends AbstractNode {
     public String name() {
         return name;
     }
+
+    @Override
+    Node[] children() {
+        return children;   // introspection walk (§6.8); read-only by convention
+    }
 }

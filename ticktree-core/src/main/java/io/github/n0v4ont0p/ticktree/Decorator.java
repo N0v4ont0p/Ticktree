@@ -14,6 +14,7 @@ abstract class Decorator extends AbstractNode {
 
     protected final Node child;
     private final String name;
+    private final Node[] childArray;   // {child}, built once for the introspection walk (§6.8)
 
     protected Decorator(String name, Node child) {
         if (child == null) {
@@ -21,11 +22,17 @@ abstract class Decorator extends AbstractNode {
         }
         this.name = name;
         this.child = child;
+        this.childArray = new Node[]{child};
     }
 
     @Override
     public String name() {
         return name;
+    }
+
+    @Override
+    Node[] children() {
+        return childArray;
     }
 
     @Override
