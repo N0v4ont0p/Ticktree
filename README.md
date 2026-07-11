@@ -18,6 +18,20 @@ command frameworks (FTCLib, SolversLib) — orthogonal to all of them, not a rep
 | `ticktree-core` | The pure-Java behavior-tree engine. **Zero** Android/FTC-SDK dependency; fully unit-testable off-robot with JUnit 5. |
 | `ticktree-ftc`  | The FTC bridge — neutral functional adapters mapping FTCLib **and** SolversLib `Command`s onto TickTree nodes. FTC dependencies are `compileOnly`, so neither library is forced on you. |
 
+## Zero-allocation tick
+
+TickTree guarantees **zero heap allocation on the steady-state tick path**: after you build a tree
+once, calling `tree.tick()` with no `TreeVisitor` attached allocates nothing — across the full node
+catalog (composites, decorators, guards, blackboard reads/writes). This matters on the REV Control
+Hub (1 GB RAM, Android 7.1), where per-tick allocation causes GC jitter that shows up as loop-time
+spikes. Verified in CI by an allocation harness that measures a full-catalog tree over 200,000 ticks
+(measured 0 bytes).
+
+It deliberately does **not** cover: building the tree (`build()` / node construction allocates once,
+off the hot path) and `TreeVisitor` calls (`activePath()` / `snapshot()` build strings/objects — only
+when you actually invoke them). Your own action/condition bodies are your responsibility (e.g. don't
+box primitives per tick).
+
 ## Installation
 
 > ⚠️ **Placeholder — not yet published.** These snippets show the intended shape once the first

@@ -1,7 +1,5 @@
 package io.github.n0v4ont0p.ticktree;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
 import static io.github.n0v4ont0p.ticktree.Status.RUNNING;
@@ -61,11 +59,7 @@ class IntrospectionTest {
     }
 
     @Test void tickWithNoVisitorAttachedIsAllocationFree() {
-        com.sun.management.ThreadMXBean tmx =
-            (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
-        assumeTrue(tmx.isThreadAllocatedMemorySupported());
-        tmx.setThreadAllocatedMemoryEnabled(true);
-        long tid = Thread.currentThread().getId();
+        assumeTrue(AllocationHarness.supported());
 
         // A representative tree: reactive selector, two guards, a running fallback. No visitor calls.
         BehaviorTree tree = TickTree.tree("teleop").root(
@@ -76,16 +70,8 @@ class IntrospectionTest {
             )
         ).build(new Blackboard());
 
-        final int iters = 200_000;
-        for (int i = 0; i < iters; i++) tree.tick();          // warm up the JIT
-
-        long before = tmx.getThreadAllocatedBytes(tid);
-        for (int i = 0; i < iters; i++) tree.tick();
-        long allocated = tmx.getThreadAllocatedBytes(tid) - before;
-
-        // Steady-state tick with nobody watching: only enum returns + a lastStatus field write per
-        // node. Any per-tick allocation would show megabytes over 200k iterations; 10 KB separates
-        // zero-alloc + noise from real allocation.
-        assertThat(allocated).isLessThan(10_000L);
+        // Steady-state tick, nobody watching: only enum returns + a lastStatus field write per node.
+        long allocated = AllocationHarness.bytesOver(tree::tick);
+        assertThat(allocated).isLessThan(AllocationHarness.NOISE_FLOOR_BYTES);
     }
 }

@@ -1,7 +1,5 @@
 package io.github.n0v4ont0p.ticktree;
 
-import java.lang.management.ManagementFactory;
-
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -107,26 +105,13 @@ class BlackboardTest {
     }
 
     @Test void repeatedSetOnExistingKeyIsAllocationFree() {
-        com.sun.management.ThreadMXBean tmx =
-            (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
-        assumeTrue(tmx.isThreadAllocatedMemorySupported());
-        tmx.setThreadAllocatedMemoryEnabled(true);
-        long tid = Thread.currentThread().getId();
-
+        assumeTrue(AllocationHarness.supported());
         Key<String> k = Key.of("k", String.class);
-        String v = "value";                 // pre-allocated; setting it repeatedly does no boxing
-        bb.set(k, v);                        // first insert (allowed to allocate)
+        String v = "value";      // pre-allocated; setting it repeatedly does no boxing
+        bb.set(k, v);            // first insert (allowed to allocate)
 
-        final int iters = 200_000;
-        for (int i = 0; i < iters; i++) bb.set(k, v);   // warm up the JIT
-
-        long before = tmx.getThreadAllocatedBytes(tid);
-        for (int i = 0; i < iters; i++) bb.set(k, v);
-        long allocated = tmx.getThreadAllocatedBytes(tid) - before;
-
-        // The existing-key path is HashMap.put(replace) + type check — no allocation. If it allocated
-        // even a few bytes per call, 200k iterations would show megabytes; 10 KB cleanly separates
-        // "zero-alloc + measurement noise" from any real per-call allocation.
-        assertThat(allocated).isLessThan(10_000L);
+        // Existing-key path = HashMap.put(replace) + type check — no allocation.
+        long allocated = AllocationHarness.bytesOver(() -> bb.set(k, v));
+        assertThat(allocated).isLessThan(AllocationHarness.NOISE_FLOOR_BYTES);
     }
 }
