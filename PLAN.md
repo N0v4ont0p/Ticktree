@@ -1000,42 +1000,64 @@ neutral interfaces**, as *optional* conveniences.
 
 ### 9.2 The two shims (Command → Node)
 
-Both FTCLib and SolversLib expose the WPILib-style `Command` interface (SolversLib being an
-API-compatible fork of FTCLib — §2, §4.2), with the lifecycle
-`initialize()` → `execute()` (repeated) → `isFinished()` → `end(boolean interrupted)`. The
-adapter maps this onto the `StatefulAction` triad:
+Both FTCLib and SolversLib expose the WPILib-style `Command` interface. **Ground truth (Round 7,
+via `javap` of the resolved AARs):** the two live in **distinct packages** —
+`com.arcrobotics.ftclib.command.Command` vs `com.seattlesolvers.solverslib.command.Command`
+(SolversLib is a fork but re-namespaced, so they are genuinely different types). Both have the
+identical lifecycle surface — `initialize()`, `execute()`, `isFinished()`, `end(boolean)` are all
+**`default`** methods; the only abstract method is `Set<Subsystem> getRequirements()`. The adapter
+maps this onto the `StatefulAction` triad:
 
 ```
 Command lifecycle          →  TickTree StatefulAction
 command.initialize()       →  onStart()
-command.execute();            onRunning():  execute(); return isFinished() ? SUCCESS : RUNNING
+command.execute();            onRunning():  execute(); if isFinished() { end(false); return SUCCESS } else RUNNING
   command.isFinished()
-command.end(false)         →  (on natural SUCCESS/FAILURE) end(false)
 command.end(true)          →  onHalt(): end(true)          ★ preemption stops the command cleanly
 ```
 
-The `★` line is exactly the halt-safety guarantee (§6.6) expressed through the Command's own
-interrupt contract — a preempted command's `end(interrupted=true)` runs, so its subsystem is
-released and actuators stopped. This is the payoff of designing halt as a first-class concept.
+`end(...)` is called **at most once per activation** with the correct `interrupted` flag — natural
+completion → exactly one `end(false)` at the finishing tick; preemption → exactly one `end(true)`;
+never both. The `★` line is the halt-safety guarantee (§6.6) expressed through the Command's own
+interrupt contract.
 
-**Two thin classes, one shared implementation:**
-- `FtcLibCommandAction` (references `com.arcrobotics.ftclib.command.Command`)
-- `SolversLibCommandAction` (references the SolversLib `Command` type)
+**FAILURE semantics (decision — Round 7, the §9.2 gap):** a Command has **no native failure
+signal** (only `isFinished()` + `end(interrupted)`), so the shim is **structurally RUNNING/SUCCESS
+only** — `onRunning` never returns FAILURE. A "failed" command is expressed through **tree
+structure**: wrap it in a `Timeout` (a command that never finishes → the timeout returns FAILURE
+and halts it via `end(true)`), or gate it with a `Guard`/`Condition`. Inventing a failure signal in
+the adapter would mean guessing a policy that belongs in the tree, not the adapter. (Also:
+`getRequirements()`/subsystem binding is intentionally ignored — TickTree is not the
+CommandScheduler; express mutual exclusion via a `Selector`.)
 
-Because both are `compileOnly`, each class only loads (and only requires its dependency on the
-classpath) **if the team actually uses it**. A team using pure FTCLib never triggers class
-loading of the SolversLib shim, so SolversLib need not be present — and vice versa. (Java loads
-classes lazily; as long as the shims are separate classes and the core doesn't reference them,
-this holds. **Design rule: no core or shared class statically references either `Command`
-type.**)
+**Structure — shared base referencing neither type (Round 7, verified by imports):**
+- `CommandAction` (base): implements the lifecycle against `java.util.function` views only —
+  imports **neither** Command type.
+- `FtcLibCommandAction extends CommandAction` — imports **only** `com.arcrobotics.ftclib.command.Command`.
+- `SolversLibCommandAction extends CommandAction` — imports **only** `com.seattlesolvers.solverslib.command.Command`.
 
-### 9.3 Other bridge conveniences (v1, optional)
+Because both are `compileOnly` and no shared class references either concrete type, a team using
+pure FTCLib never triggers class-loading of the SolversLib shim, so SolversLib need not be on the
+classpath — and vice versa. **Design rule (holds): no core or shared class statically references
+either `Command` type.**
 
-- `Conditions.gamepad(...)` — build a `Condition` from gamepad state (against the SDK `Gamepad`,
-  `compileOnly`).
-- `OpModeTreeRunner` — the OpMode integration helper (§7.4) that ticks the tree in `loop()` and
-  halts it on stop; provided for both iterative `OpMode` and `LinearOpMode` patterns.
-- Telemetry sink that formats the active-path introspection (§6.8) into SDK `Telemetry`.
+### 9.3 Other bridge conveniences (v1) — as built (Round 7)
+
+- `Conditions.gamepad(name, gamepad, g -> g.a)` and `Conditions.trigger(name, gamepad, g -> g.right_trigger, 0.5)`
+  — build a `Condition` that reads **live** gamepad state each tick (SDK `Gamepad`, `compileOnly`).
+  Two representative helpers, not an exhaustive wrapper.
+- `OpModeTreeRunner.runLinear(tree, keepRunning)` — the LinearOpMode loop (§7.4). Takes a
+  `BooleanSupplier` (typically `opMode::opModeIsActive`), **not** a concrete `LinearOpMode` — which
+  keeps it SDK-decoupled and unit-testable. It ticks until `keepRunning` is false or the thread is
+  interrupted, and **halts the tree on ANY exit** (a `finally`), and **does not swallow
+  `InterruptedException`** (§7.4) — on interruption it clears the flag and throws IE (after halting),
+  propagating to the caller's `runOpMode()`.
+  - **Iterative `OpMode`: no library hook exists** — the SDK calls the team's own `stop()`, which
+    TickTree cannot intercept (composition, not inheritance). So the documented pattern is
+    `loop() → tree.tick()` and `stop() → tree.halt()`; no wrapper is provided because it would only
+    forward to `BehaviorTree`'s own zero-arg methods.
+- `TreeTelemetry.addActivePath(telemetry, caption, tree)` — writes the active-path line (§6.8) to
+  SDK `Telemetry` (does not call `update()`; the team batches that).
 
 ### 9.4 Why a bridge module instead of putting this in core
 

@@ -24,6 +24,13 @@ android {
     publishing {
         singleVariant('release')   // the variant JitPack publishes (PLAN.md §12)
     }
+
+    testOptions {
+        // Smoke tests run as local JVM unit tests (no emulator). Use the JUnit 5 platform, and let
+        // any incidental android.* stub calls return defaults rather than throwing.
+        unitTests.all { it.useJUnitPlatform() }
+        unitTests.returnDefaultValues = true
+    }
 }
 
 repositories {
@@ -45,6 +52,20 @@ dependencies {
     compileOnly 'org.firstinspires.ftc:RobotCore:11.0.0'
     compileOnly 'org.firstinspires.ftc:Hardware:11.0.0'
     compileOnly 'org.firstinspires.ftc:FtcCommon:11.0.0'
+
+    // The compileOnly FTC deps must be present at TEST runtime so smoke tests can execute against
+    // real Command/OpMode/Gamepad types (test deps never leak into the published artifact, so this
+    // does not change what a consuming team must supply). Mirrors the compileOnly set above.
+    testImplementation 'org.ftclib.ftclib:core:2.1.1'
+    testImplementation 'org.solverslib:core:0.3.4'
+    testImplementation 'org.firstinspires.ftc:RobotCore:11.0.0'
+    testImplementation 'org.firstinspires.ftc:Hardware:11.0.0'
+    testImplementation 'org.firstinspires.ftc:FtcCommon:11.0.0'
+
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testImplementation 'org.assertj:assertj-core:3.25.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 // AGP builds the `release` component only after evaluation (PLAN.md §12; JitPack Android docs).
