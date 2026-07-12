@@ -31,6 +31,15 @@ import io.github.n0v4ont0p.ticktree.Status;
  * STRUCTURE instead — wrap it in a {@code Timeout} (a command that never finishes → FAILURE, and the
  * timeout halts it via {@code end(true)}), or gate it with a {@code Guard}/{@code Condition}.
  * Inventing a failure signal in the adapter would mean guessing a policy that belongs in the tree.
+ *
+ * <p><b>⚠ Known limitation — no subsystem mutual-exclusion.</b> This adapter does NOT consult
+ * {@code Command.getRequirements()} and provides no resource arbitration. If the same Command (or
+ * two commands touching the same hardware) is ALSO scheduled via FTCLib/SolversLib's
+ * {@code CommandScheduler} elsewhere on the robot, or wrapped in more than one TickTree leaf,
+ * nothing here prevents both paths from driving the same actuator at once. <b>Do not mix scheduling
+ * paradigms for one subsystem:</b> drive a given subsystem <i>entirely</i> through
+ * {@code CommandScheduler} OR <i>entirely</i> through TickTree, never both. Within TickTree, express
+ * mutual exclusion through tree structure (e.g. a {@code Selector}).
  */
 public abstract class CommandAction implements StatefulAction {
 

@@ -8,9 +8,10 @@ import com.seattlesolvers.solverslib.command.Command;
  * a pure-SolversLib team never needs FTCLib on the classpath. See {@link CommandAction} for
  * lifecycle + FAILURE semantics.
  *
- * <p>Note: the command's {@code getRequirements()} (subsystem binding) is intentionally ignored —
- * TickTree is not the CommandScheduler and does not arbitrate subsystem ownership; express mutual
- * exclusion through tree structure (e.g. a Selector) instead.
+ * <p><b>⚠ No subsystem mutual-exclusion:</b> this adapter ignores {@code getRequirements()} and does
+ * no resource arbitration — if the same hardware is also driven via {@code CommandScheduler} or via
+ * a second TickTree leaf, both paths run at once. Drive a subsystem entirely through TickTree OR
+ * entirely through the scheduler, not both. See {@link CommandAction} for the full note.
  */
 public final class SolversLibCommandAction extends CommandAction {
     public SolversLibCommandAction(Command command) {

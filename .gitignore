@@ -24,3 +24,6 @@ local.properties
 
 # jqwik property-test database (regenerated each run)
 .jqwik-database
+
+# mkdocs build output
+site/

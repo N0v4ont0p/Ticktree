@@ -32,13 +32,10 @@ here because they gate everything downstream; §19 carries the full detail.
    artifact identifiers in this plan now use `ticktree` / `TickTree` / `io.github.n0v4ont0p.ticktree`
    / `com.github.N0v4ont0p.ticktree`. See §5.
 
-2. **FTCLib vs SolversLib docs framing — DEFERRED to Phase 8 (not a Phase 0 blocker).** TickTree
-   supports **both** via one neutral adapter with `compileOnly` dependencies (§9), so no code
-   decision is required now. Which one the getting-started guide *leads* with is a
-   documentation-framing call to make when the docs are written (Phase 8), informed by the
-   community trend at that time. Both are alive: SolversLib (FTC 23511, Seattle Solvers) is *"an
-   updated and maintained fork of FTCLib"* with Pedro Pathing integration; FTCLib publishes
-   `org.ftclib.ftclib:core` on Maven Central. See §2, §9, §19.
+2. **FTCLib vs SolversLib docs framing — ✅ RESOLVED (Round 12): docs lead with SolversLib**, FTCLib
+   shown as an equal alternative immediately after. Both stay equally supported in code (one neutral
+   adapter, a distinct shim per library); SolversLib goes first because it is the actively-maintained
+   fork while FTCLib core hasn't published since ~2022. See §19 for the full reasoning.
 
 3. **License — CONFIRMED: MIT.** The community-expected, contributor-friendly choice for an FTC
    library. Copyright holder "George Hu", year 2026. See §12.
@@ -1066,6 +1063,26 @@ orthogonality story (§4). The bridge isolates every Android/FTC dependency behi
 seams so the core stays a pure, JUnit-testable jar. **This is a deliberate, load-bearing
 separation, not incidental packaging.**
 
+### 9.5 Known limitation — no subsystem mutual-exclusion (Command shims)
+
+The command shims (`FtcLibCommandAction` / `SolversLibCommandAction`) **do not consult
+`Command.getRequirements()`** and provide **no resource arbitration**. FTCLib/SolversLib's
+`CommandScheduler` uses `getRequirements()` to guarantee that two commands needing the same
+subsystem never run at once; TickTree is **not** a scheduler and deliberately does not replicate
+that. Consequences a team must understand:
+
+- If a subsystem is driven **both** through TickTree (a wrapped `Command`) **and** through the
+  `CommandScheduler` elsewhere on the robot, nothing prevents both from commanding the same
+  actuator in the same loop.
+- If the same hardware is wrapped in **two different TickTree leaves** that can be active
+  simultaneously (e.g. under a `Parallel`), nothing prevents both from driving it.
+
+**Rule for teams:** drive any given subsystem **entirely through `CommandScheduler` OR entirely
+through TickTree, never both.** Within TickTree, express mutual exclusion structurally — put the
+competing behaviors under a `Selector`/`ReactiveSelector` so only one is active at a time. This
+limitation is surfaced in the shim Javadoc and gets a prominent warning callout in the docs
+(core-concepts + node-reference).
+
 ---
 
 ## 10. Testing Strategy & Quality Bar
@@ -1618,10 +1635,16 @@ log rather than a to-do list.
    searchable. Baked into repo (`N0v4ont0p/ticktree`), package
    (`io.github.n0v4ont0p.ticktree`), and JitPack coordinates (`com.github.N0v4ont0p.ticktree`).
    (§5)
-2. **FTCLib vs SolversLib docs framing — ⏸ DEFERRED to Phase 8 (not a Phase 0 blocker).** Both
-   are supported via one neutral adapter with `compileOnly` deps (§9), so there is no code
-   decision to make now. Which one the getting-started guide *leads* with is a doc-framing call
-   to make when docs are written, informed by the community trend at that time. (§2, §4.2, §9)
+2. **FTCLib vs SolversLib docs framing — ✅ RESOLVED (Round 12): lead with SolversLib, FTCLib as
+   an equal alternative immediately after.** Both remain equally supported in code (one neutral
+   adapter, distinct shim per library). The docs *lead* every getting-started/install snippet with
+   **SolversLib first**, with the FTCLib variant shown right after at genuinely equal coverage (not
+   a footnote). Reasoning from the evidence gathered: FTCLib core (`org.ftclib.ftclib:core:2.1.1`)
+   has not been published since ~2022 (Round 2), while SolversLib is the actively-maintained fork
+   (Seattle Solvers, FTC 23511) with ongoing releases and Pedro Pathing integration; Round 7's
+   `javap` confirmed both `Command` interfaces are API-compatible in shape but distinct types, so
+   leading with the maintained one costs the FTCLib user nothing. The editorial note is stated in
+   the getting-started page intro. (§2, §4.2, §9, §13)
 3. **License — ✅ CONFIRMED: MIT** (copyright "George Hu", 2026). FTC-standard, contributor-
    friendly. (§12)
 4. **Package namespace — ✅ CONFIRMED: `io.github.n0v4ont0p.ticktree`.** GitHub-based reverse-DNS,

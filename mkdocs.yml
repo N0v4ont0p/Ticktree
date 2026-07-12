@@ -1,0 +1,38 @@
+site_name: TickTree
+site_description: A behavior-tree decision-making engine for FIRST Tech Challenge (FTC) robotics
+docs_dir: docs
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+markdown_extensions:
+  - admonition
+  - tables
+  - pymdownx.details
+  - pymdownx.superfences
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Core concepts: core-concepts.md
+  - Node reference: node-reference.md
+  - Cookbook: cookbook.md
+  - Testing your tree: testing-your-tree.md
+  - Migration: migration.md
