@@ -6,6 +6,7 @@
 plugins {
     id 'java-library'
     id 'maven-publish'
+    id 'jacoco'
 }
 
 // Java 8 BYTECODE via `--release 8` (PLAN.md §8.4 explicitly prefers --release over the older
@@ -33,7 +34,32 @@ test {
     useJUnitPlatform {
         includeEngines 'junit-jupiter', 'jqwik'
     }
+    finalizedBy jacocoTestReport
 }
+
+// PLAN.md §10.5/§11: coverage gate turns on now that the API is feature-complete (Phase 9).
+// Bar: >=90% line / >=85% branch on ticktree-core (the bridge module is exempt — its adapters
+// need the SDK/robot to exercise meaningfully; smoke-level tests only, per §10.5).
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+jacocoTestCoverageVerification {
+    dependsOn jacocoTestReport
+    violationRules {
+        rule {
+            limit { counter = 'LINE'; minimum = 0.90 }
+            limit { counter = 'BRANCH'; minimum = 0.85 }
+        }
+    }
+}
+
+// Make the bar an actual GATE: `check` (and therefore `build`) fails if coverage drops below it.
+check.dependsOn jacocoTestCoverageVerification
 
 java {
     withSourcesJar()

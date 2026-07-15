@@ -1163,6 +1163,15 @@ current file organization of both suites — confirm by browsing the repos when 
 - **Gate PRs on the core bar** once past the initial churn (turn the gate on at ~v0.3, not
   day one, to avoid fighting it during rapid early design).
 
+**Status (Phase 9, Round 14): the gate is now wired and LIVE** — `ticktree-core`'s
+`jacocoTestCoverageVerification` runs as part of `check`/`build`, so both local builds and CI now
+fail if coverage drops below the bar. **Currently measured: 89% line / 80% branch — below both
+thresholds.** The largest single gap is `StatefulActionNode` (the `StatefulAction` leaf adapter,
+§6.4) at 0% line coverage — it's exercised indirectly via `ticktree-ftc`'s Command-shim tests, but
+has no direct `ticktree-core`-level test, so it doesn't count toward core's own bar. This is
+flagged, not silently fixed or papered over — see RELEASING.md §1, and it's a pre-tag blocker
+until resolved one way or the other.
+
 ---
 
 ## 11. Versioning & Release Strategy
