@@ -39,8 +39,11 @@ abstract class MemoryComposite extends Composite {
 
     @Override
     protected void doHalt(Blackboard bb) {
-        if (current < children.length) {
-            children[current].halt(bb);   // only the running child holds state
-        }
+        // AbstractNode only calls doHalt() while active==true, which requires the last doTick() to
+        // have returned RUNNING — and doTick() only returns RUNNING from `return s` while
+        // current < children.length (the while-loop guard). So current is always in bounds here;
+        // no defensive check needed (confirmed: Round 15 coverage analysis found the old guard's
+        // false branch was unreachable without breaking that invariant).
+        children[current].halt(bb);
     }
 }

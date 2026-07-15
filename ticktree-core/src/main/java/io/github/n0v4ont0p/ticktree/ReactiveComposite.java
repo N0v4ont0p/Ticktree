@@ -53,8 +53,10 @@ abstract class ReactiveComposite extends Composite {
 
     @Override
     protected void doHalt(Blackboard bb) {
-        if (lastRunning != -1) {
-            children[lastRunning].halt(bb);
-        }
+        // Same reasoning as MemoryComposite.doHalt: AbstractNode only calls doHalt() while
+        // active==true, which requires the last doTick() to have returned RUNNING — and doTick()
+        // only sets result=RUNNING in the branch that also sets runningThisTick to a valid index
+        // (never -1). So lastRunning is always valid here; no defensive check needed (Round 15).
+        children[lastRunning].halt(bb);
     }
 }

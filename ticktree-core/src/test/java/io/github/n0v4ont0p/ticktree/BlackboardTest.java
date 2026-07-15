@@ -68,6 +68,11 @@ class BlackboardTest {
         assertThat(bb.get(asStr)).isEqualTo("five");   // no collision despite the shared name
     }
 
+    @Test void keyNameReportsWhatItWasDeclaredWith() {
+        Key<String> k = Key.of("drive.heading", String.class);
+        assertThat(k.name()).isEqualTo("drive.heading");
+    }
+
     @Test void keysAreIdentityBased_distinctInstancesAreDistinctSlots() {
         Key<Integer> a = Key.of("x", Integer.class);
         Key<Integer> b = Key.of("x", Integer.class);   // same name+type, but a different instance

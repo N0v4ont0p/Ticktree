@@ -83,4 +83,21 @@ class ParallelTest {
         assertThat(quick.onEnterCount).isEqualTo(1); // never re-entered / restarted
         assertThat(slow.tickCount).isEqualTo(3);
     }
+
+    /** Distinct from onTerminalDecision above: an EXTERNAL .halt(bb) call (e.g. the tree being
+     *  halted at OpMode stop) while Parallel is mid-activation and has NOT yet resolved — exercises
+     *  Parallel's doHalt() reached via preemption, not via its own internal terminal decision. */
+    @Test
+    void externalHalt_whileUnresolved_haltsAllStillRunningChildren() {
+        ScriptedLeaf a = new ScriptedLeaf("a", RUNNING);
+        ScriptedLeaf b = new ScriptedLeaf("b", RUNNING);
+        Parallel p = Parallel.all(a, b);
+        Blackboard bb = new Blackboard();
+
+        assertThat(p.tick(bb)).isEqualTo(RUNNING);   // neither resolved yet
+        p.halt(bb);
+
+        assertThat(a.haltCount).isEqualTo(1);
+        assertThat(b.haltCount).isEqualTo(1);
+    }
 }

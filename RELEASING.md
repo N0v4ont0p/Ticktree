@@ -21,14 +21,14 @@ PLAN §10.5).
       catch a multi-module publishing regression (this is exactly the class of bug PLAN §12.1
       cites from JitPack's own issue tracker).
 
-⚠️ **As of this writing, the coverage gate is failing** (`ticktree-core` measured 89% line /
-80% branch against the 90%/85% bar — see `ticktree-core/build/reports/jacoco/test/html/index.html`
-after running `./gradlew :ticktree-core:jacocoTestReport`). Do not tag until this is resolved —
-either by closing the real gaps (the biggest: `StatefulActionNode`, TickTree's `StatefulAction`
-leaf adapter, currently has **zero** direct `ticktree-core`-level test coverage even though it's
-documented as the safety-critical path in §6.4) or by a deliberate, documented decision to ship
-0.1.0 with the gate temporarily disabled (not silently — record it here and in a follow-up issue
-if that's the call made).
+✅ **As of Round 15, the coverage gate is GREEN** — `ticktree-core` measured 100.00% line / 100.00%
+branch (see `ticktree-core/build/reports/jacoco/test/html/index.html` after running
+`./gradlew :ticktree-core:jacocoTestReport`). The Round 14 gap (89%/80%, `StatefulActionNode` at 0%)
+was closed with real, targeted tests — no padding, no bar adjustment. This is no longer a pre-tag
+blocker; keep it green going forward (a coverage regression on a future PR should be treated the
+same way this one was: identify the specific uncovered line/branch from the JaCoCo report and either
+write a real test for it or, if — and only if — an invariant elsewhere in the code provably makes a
+branch unreachable, simplify the code rather than write a contrived test to hit it).
 
 ## 2. Version number
 

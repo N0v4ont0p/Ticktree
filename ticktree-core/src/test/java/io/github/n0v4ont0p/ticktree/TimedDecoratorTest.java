@@ -50,6 +50,19 @@ class TimedDecoratorTest {
             assertThat(c.tick(bb)).isEqualTo(SUCCESS);   // cooldown elapsed → child tickable again
             assertThat(child.tickCount).isEqualTo(2);
         }
+
+        @Test void doesNotStartCoolingWhileChildStillRunning() {
+            FakeClock clock = new FakeClock();
+            ScriptedLeaf child = new ScriptedLeaf(RUNNING, RUNNING, SUCCESS);
+            Cooldown c = new Cooldown(1000, clock, child);
+
+            assertThat(c.tick(bb)).isEqualTo(RUNNING);   // child running — no cooldown started
+            assertThat(c.tick(bb)).isEqualTo(RUNNING);   // ticked straight through, not blocked
+            assertThat(child.tickCount).isEqualTo(2);
+
+            assertThat(c.tick(bb)).isEqualTo(SUCCESS);   // child finishes now — cooldown starts here
+            assertThat(c.tick(bb)).isEqualTo(FAILURE);   // and only NOW blocks re-runs
+        }
     }
 
     @Nested

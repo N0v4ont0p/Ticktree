@@ -31,6 +31,20 @@ class DecoratorTest {
             assertThat(new ForceFailure(new ScriptedLeaf(SUCCESS)).tick(bb)).isEqualTo(FAILURE);
             assertThat(new ForceFailure(new ScriptedLeaf(RUNNING)).tick(bb)).isEqualTo(RUNNING);
         }
+
+        /** Inverter, ForceSuccess, ForceFailure, RepeatForever, and Subtree all rely on Decorator's
+         *  SHARED default doHalt (delegate to child) rather than overriding it themselves — this proves
+         *  that shared code path actually works when a decorator using it is halted while its child is
+         *  genuinely RUNNING (every existing halt-after-terminal call exercised only the no-op case). */
+        @Test void sharedDefaultDoHalt_delegatesToARunningChild() {
+            ScriptedLeaf child = new ScriptedLeaf(RUNNING);
+            Inverter inv = new Inverter(child);
+
+            assertThat(inv.tick(bb)).isEqualTo(RUNNING);
+            inv.halt(bb);
+
+            assertThat(child.haltCount).isEqualTo(1);
+        }
     }
 
     @Nested
@@ -76,6 +90,13 @@ class DecoratorTest {
             assertThat(r.tick(bb)).isEqualTo(FAILURE);   // attempt 2 → exhausted
         }
 
+        @Test void retryPassesRunningThrough_withoutCountingAnAttempt() {
+            ScriptedLeaf child = new ScriptedLeaf(RUNNING, FAILURE);
+            Retry r = new Retry(1, child);   // only 1 attempt allowed
+            assertThat(r.tick(bb)).isEqualTo(RUNNING);   // child still running — not an attempt yet
+            assertThat(r.tick(bb)).isEqualTo(FAILURE);   // child's eventual FAILURE is attempt 1 of 1 → exhausted
+        }
+
         @Test void repeatRejectsNonPositiveCount() {
             assertThatThrownBy(() -> new Repeat(0, new ScriptedLeaf(SUCCESS)))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -93,6 +114,22 @@ class DecoratorTest {
             assertThat(once.tick(bb)).isEqualTo(SUCCESS);
             assertThat(child.tickCount).isEqualTo(1);       // once ever, across activations
             assertThat(child.onEnterCount).isEqualTo(1);
+        }
+
+        /** The documented "while the child is still completing its single run it returns RUNNING and
+         *  nothing is cached yet" behavior (RunOnce's own class doc) — every prior test used a child
+         *  that was instantly terminal, never exercising the RUNNING/not-yet-cached branch. */
+        @Test void whileChildStillRunning_returnsRunningAndDoesNotCacheYet() {
+            ScriptedLeaf child = new ScriptedLeaf(RUNNING, RUNNING, SUCCESS);
+            RunOnce once = new RunOnce(child);
+
+            assertThat(once.tick(bb)).isEqualTo(RUNNING);   // not cached yet
+            assertThat(once.tick(bb)).isEqualTo(RUNNING);   // still not cached
+            assertThat(once.tick(bb)).isEqualTo(SUCCESS);   // now completes and caches
+            assertThat(child.tickCount).isEqualTo(3);
+
+            assertThat(once.tick(bb)).isEqualTo(SUCCESS);   // replayed from cache — child not re-ticked
+            assertThat(child.tickCount).isEqualTo(3);
         }
     }
 

@@ -146,4 +146,29 @@ class CompositeTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(Sequence::new)
             .isInstanceOf(IllegalArgumentException.class);
     }
+
+    /** Distinct from the guard-flip-triggered internal halt above: an EXTERNAL .halt(bb) call while
+     *  a reactive composite is still mid-activation (e.g. the whole tree being halted at OpMode
+     *  stop) — exercises ReactiveComposite's own doHalt(), not the halt inside doTick(). */
+    @Test
+    void reactiveSequence_externalHalt_haltsTheRunningChild() {
+        ScriptedLeaf a = new ScriptedLeaf("a", RUNNING);
+        ReactiveSequence seq = new ReactiveSequence(a);
+        Blackboard bb = new Blackboard();
+
+        assertThat(seq.tick(bb)).isEqualTo(RUNNING);
+        seq.halt(bb);
+        assertThat(a.haltCount).isEqualTo(1);
+    }
+
+    @Test
+    void reactiveSelector_externalHalt_haltsTheRunningChild() {
+        ScriptedLeaf a = new ScriptedLeaf("a", RUNNING);
+        ReactiveSelector sel = new ReactiveSelector(a);
+        Blackboard bb = new Blackboard();
+
+        assertThat(sel.tick(bb)).isEqualTo(RUNNING);
+        sel.halt(bb);
+        assertThat(a.haltCount).isEqualTo(1);
+    }
 }

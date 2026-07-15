@@ -58,6 +58,17 @@ class IntrospectionTest {
         assertThat(autoScore.children.get(0).lastStatus).isEqualTo(RUNNING);
     }
 
+    @Test void nodeSnapshotToString_reflectsTypeNameStatusAndActiveFlag() {
+        BehaviorTree tree = runningTree();
+        tree.tick();
+        NodeSnapshot autoScore = TreeVisitor.snapshot(tree).children.get(1);   // active: subtree("autoScore", ...)
+
+        assertThat(autoScore.toString()).isEqualTo("Subtree(autoScore)=RUNNING *");   // active -> trailing " *"
+
+        NodeSnapshot idleBranch = TreeVisitor.snapshot(tree).children.get(0);         // the failed guard branch
+        assertThat(idleBranch.toString()).doesNotContain(" *");                       // inactive -> no marker
+    }
+
     @Test void tickWithNoVisitorAttachedIsAllocationFree() {
         assumeTrue(AllocationHarness.supported());
 

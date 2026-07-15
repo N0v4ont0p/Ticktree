@@ -137,4 +137,18 @@ class NodeContractTest {
         parent.tick(bb);                            // re-drive → a re-enters, again for free
         assertThat(a.onEnterCount).isEqualTo(2);
     }
+
+    /** AbstractNode's own default doHalt is a no-op (used by leaves with no actuators of their own,
+     *  e.g. a stateless FunctionalAction) — proves halting a genuinely-RUNNING instance of one is
+     *  safe (no exception, no effect) rather than assuming it because nothing throws elsewhere. */
+    @Test
+    void abstractNodeDefaultDoHalt_isASafeNoOpEvenWhileRunning() {
+        Action leaf = TickTree.action("noop", () -> RUNNING);   // FunctionalAction: doesn't override doHalt
+        Blackboard bb = new Blackboard();
+
+        assertThat(leaf.tick(bb)).isEqualTo(RUNNING);
+        leaf.halt(bb);   // must not throw; AbstractNode's default doHalt does nothing
+
+        assertThat(leaf.tick(bb)).isEqualTo(RUNNING);   // and the node is usable afterward (fresh activation)
+    }
 }

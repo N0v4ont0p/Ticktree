@@ -1163,14 +1163,19 @@ current file organization of both suites — confirm by browsing the repos when 
 - **Gate PRs on the core bar** once past the initial churn (turn the gate on at ~v0.3, not
   day one, to avoid fighting it during rapid early design).
 
-**Status (Phase 9, Round 14): the gate is now wired and LIVE** — `ticktree-core`'s
-`jacocoTestCoverageVerification` runs as part of `check`/`build`, so both local builds and CI now
-fail if coverage drops below the bar. **Currently measured: 89% line / 80% branch — below both
-thresholds.** The largest single gap is `StatefulActionNode` (the `StatefulAction` leaf adapter,
-§6.4) at 0% line coverage — it's exercised indirectly via `ticktree-ftc`'s Command-shim tests, but
-has no direct `ticktree-core`-level test, so it doesn't count toward core's own bar. This is
-flagged, not silently fixed or papered over — see RELEASING.md §1, and it's a pre-tag blocker
-until resolved one way or the other.
+**Status (Phase 9, Round 14): wired and LIVE.** `ticktree-core`'s `jacocoTestCoverageVerification`
+runs as part of `check`/`build`, so both local builds and CI fail if coverage drops below the bar.
+
+**Update (Round 15): the gap is closed — 100.00% line, 100.00% branch, gate passes.** The Round 14
+gap (89%/80%) was closed with real, targeted tests, not padding: a dedicated `StatefulActionNode`
+test class (the previously-0%-covered `StatefulAction` leaf adapter — the safety-critical path
+§6.4 documents), full dogfooding of every `TickTree.*` public factory not yet exercised through the
+real API, every constructor's argument-validation guard, and the remaining decorator/composite
+branch gaps (external-halt-while-still-running on `Parallel`/`ReactiveComposite`, `Retry`/`Cooldown`
+with a genuinely-`RUNNING` child, etc.) identified precisely from the JaCoCo report line-by-line.
+Two branches (`MemoryComposite`/`ReactiveComposite`'s `doHalt` null-index guards) were proven
+unreachable given `AbstractNode`'s own active-flag invariant and simplified away as dead code
+rather than faked with a contrived test — see the Round 15 report for the full reasoning.
 
 ---
 
