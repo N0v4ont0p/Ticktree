@@ -14,6 +14,22 @@ command frameworks (FTCLib, SolversLib) — orthogonal to all of them, not a rep
 > tested off-robot, but 1.0 has not shipped and the API may still change between 0.x releases.
 > Not yet published to JitPack (that's the next milestone). Design detail: [PLAN.md](PLAN.md).
 
+> **Generating FTC code with Claude Code?** [Refract](https://github.com/N0v4ont0p/Refract) is a
+> companion plugin that grounds generation in real hardware specs, real library docs, and the
+> actual rules corpus instead of guessing. Mention TickTree when its `ftc-team-config` skill asks
+> about your software stack, and generated subsystem code can be wired as TickTree leaves instead
+> of ad hoc control flow.
+
+## Contents
+
+- [Modules](#modules)
+- [Install](#install-30-seconds)
+- [Hello, tree](#hello-tree)
+- [Documentation](#documentation)
+- [Zero-allocation tick](#zero-allocation-tick)
+- [Building from source](#building-from-source)
+- [License](#license)
+
 ## Modules
 
 | Module | Description |
@@ -70,9 +86,13 @@ dependencies {
 ## Hello, tree
 
 A tiny TeleOp behavior: auto-score while the driver isn't overriding, otherwise hand control back
-to the driver. (`import static io.github.n0v4ont0p.ticktree.TickTree.*;`)
+to the driver.
 
 ```java
+import static io.github.n0v4ont0p.ticktree.TickTree.*;
+import static io.github.n0v4ont0p.ticktree.Status.*;
+import io.github.n0v4ont0p.ticktree.*;   // BehaviorTree, Blackboard, ...
+
 public class MyTeleOp extends OpMode {
     private BehaviorTree tree;
 
@@ -111,6 +131,11 @@ Full docs live in [`docs/`](docs/) (mkdocs-material):
 - **[Core concepts](docs/core-concepts.md)** — tick/Status, composites vs decorators vs leaves,
   memory vs reactive, the blackboard, halt/preemption.
 - **[Node reference](docs/node-reference.md)** — every node type, with semantics and examples.
+- **[Cookbook](docs/cookbook.md)** — complete recipes: priority arbitration, conditional
+  autonomous, wrapping a path follower, retry/timeout fallbacks, and more.
+- **[Testing your tree](docs/testing-your-tree.md)** — unit-test your match strategy off-robot,
+  no hardware required.
+- **[Migrating from an if/else or FSM](docs/migration.md)** — a worked conversion example.
 
 ## Zero-allocation tick
 

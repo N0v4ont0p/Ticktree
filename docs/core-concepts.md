@@ -85,6 +85,10 @@ The **blackboard** is the tree's shared, typed memory — how one node reads wha
 without the nodes referencing each other. Keys are **typed handles** you declare once:
 
 ```java
+// import static io.github.n0v4ont0p.ticktree.TickTree.*;
+// import static io.github.n0v4ont0p.ticktree.Status.*;
+// import io.github.n0v4ont0p.ticktree.*;
+
 enum Element { LEFT, CENTER, RIGHT }
 static final Key<Element> DETECTED = Key.of("detected", Element.class);
 

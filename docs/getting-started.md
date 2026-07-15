@@ -2,6 +2,14 @@
 
 Zero to a ticking behavior tree in about ten minutes. No prior behavior-tree experience assumed.
 
+!!! tip "Generating robot code with Claude Code?"
+    [Refract](https://github.com/N0v4ont0p/Refract) is a companion plugin that grounds FTC code
+    generation in real hardware specs and library docs instead of guessing. When its
+    `ftc-team-config` skill asks about your software stack, mention TickTree alongside
+    FTCLib/SolversLib/raw LinearOpMode so generated subsystem code gets wired as TickTree leaves
+    rather than raw command bindings — there's no formal TickTree option in its config schema yet,
+    but its skills pick up context from what you tell them.
+
 !!! note "A note on FTCLib vs SolversLib"
     TickTree supports **both** FTCLib and SolversLib equally. These docs lead with **SolversLib**
     simply because it's the actively-maintained fork (FTCLib core hasn't published since ~2022); the
@@ -70,7 +78,8 @@ Every node, each tick, returns one of three statuses: **`SUCCESS`**, **`FAILURE`
 
 ```java
 import static io.github.n0v4ont0p.ticktree.TickTree.*;
-import io.github.n0v4ont0p.ticktree.*;
+import static io.github.n0v4ont0p.ticktree.Status.*;
+import io.github.n0v4ont0p.ticktree.*;   // Blackboard, BehaviorTree, ...
 
 Blackboard bb = new Blackboard();
 

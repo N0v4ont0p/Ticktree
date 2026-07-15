@@ -3,14 +3,20 @@
 Complete, copy-pasteable recipes for common problems. For full API coverage of every node, see the
 [node reference](node-reference.md) — this page is "how do I actually accomplish X."
 
+!!! info "Imports"
+    Every snippet below assumes:
+    ```java
+    import static io.github.n0v4ont0p.ticktree.TickTree.*;
+    import static io.github.n0v4ont0p.ticktree.Status.*;
+    import io.github.n0v4ont0p.ticktree.*;   // Blackboard, Key, Node, StatefulAction, ...
+    ```
+
 ## Priority arbitration with driver override
 
 The flagship TeleOp pattern: auto-score while the driver isn't overriding, endgame park preempts
 everything, otherwise hand control back to the driver.
 
 ```java
-import static io.github.n0v4ont0p.ticktree.TickTree.*;
-
 BehaviorTree tree = TickTree.tree("teleop").root(
     reactiveSelector(                                   // re-checked every loop; higher branch wins
         guard(() -> matchTimer.inEndgame(),             // highest priority: preempts everything below

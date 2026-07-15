@@ -1,8 +1,10 @@
 # Node reference
 
 Every node type, with a fixed format: **what it is**, **semantics**, **halt behavior** (where
-relevant), and a **minimal example**. All factories are static methods on `TickTree` — use
-`import static io.github.n0v4ont0p.ticktree.TickTree.*;`.
+relevant), and a **minimal example**. All factories are static methods on `TickTree`. Examples below
+assume both `import static io.github.n0v4ont0p.ticktree.TickTree.*;` (the factories) and
+`import static io.github.n0v4ont0p.ticktree.Status.*;` (`SUCCESS`/`FAILURE`/`RUNNING`) — `Status` is a
+sibling enum, not a member of `TickTree`, so both imports are needed.
 
 Composites take children as varargs (`Node...`); a composite with zero children throws at
 construction. Every node accepts an optional name where shown (leaves and `subtree`); composites and

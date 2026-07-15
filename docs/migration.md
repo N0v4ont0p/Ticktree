@@ -47,7 +47,8 @@ State state = State.DRIVER_CONTROL;
 ```
 
 Already you can see the seams: the "cancel" check is duplicated logic bolted onto one state, and
-nothing stops the shooter mid-fire if the driver cancels during `SCORING`. The equivalent tree:
+nothing stops the shooter mid-fire if the driver cancels during `SCORING`. The equivalent tree
+(`import static io.github.n0v4ont0p.ticktree.TickTree.*;` and `...Status.*;`, as throughout):
 
 ```java
 BehaviorTree tree = TickTree.tree("teleop").root(
@@ -88,6 +89,6 @@ action("intake", new SolversLibCommandAction(new IntakeCommand(intake)));
 ```
 
 Road Runner and Pedro Pathing trajectories don't change either — see the
-[path-follower recipe](cookbook.md#wrapping-a-path-follower-road-runner--pedro-pathing-as-a-leaf) in
+[path-follower recipe](cookbook.md#wrapping-a-path-follower-road-runner-pedro-pathing-as-a-leaf) in
 the cookbook. TickTree only replaces the **arbitration logic** (the `if/else`/FSM), not your
 subsystems, commands, or motion code.
