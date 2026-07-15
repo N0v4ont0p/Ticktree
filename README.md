@@ -1,4 +1,5 @@
-<!-- Badges (JitPack version, CI, docs) land in Phase 9, once a release tag exists. Not faked here. -->
+[![Release](https://jitpack.io/v/N0v4ont0p/Ticktree.svg)](https://jitpack.io/#N0v4ont0p/Ticktree)
+[![CI](https://github.com/N0v4ont0p/Ticktree/actions/workflows/ci.yml/badge.svg)](https://github.com/N0v4ont0p/Ticktree/actions/workflows/ci.yml)
 
 # TickTree
 
@@ -10,9 +11,9 @@ now, and how does it get preempted the instant that stops being true?* It is a r
 arbitration layer that sits **above** motion/path libraries (Road Runner, Pedro Pathing) and
 command frameworks (FTCLib, SolversLib) — orthogonal to all of them, not a replacement for any.
 
-> **Status: pre-alpha — API unstable.** The engine (core) and FTC bridge are implemented and
-> tested off-robot, but 1.0 has not shipped and the API may still change between 0.x releases.
-> Not yet published to JitPack (that's the next milestone). Design detail: [PLAN.md](PLAN.md).
+> **Status: pre-alpha — API unstable.** The engine (core) and FTC bridge are implemented,
+> tested off-robot, and published on JitPack (`v0.1.0`), but 1.0 has not shipped and the API may
+> still change between 0.x releases. Design detail: [PLAN.md](PLAN.md).
 
 > **Generating FTC code with Claude Code?** [Refract](https://github.com/N0v4ont0p/Refract) is a
 > companion plugin that grounds generation in real hardware specs, real library docs, and the
@@ -39,10 +40,6 @@ command frameworks (FTCLib, SolversLib) — orthogonal to all of them, not a rep
 
 ## Install (30 seconds)
 
-> ⚠️ **Not yet published.** These snippets show the intended shape once the first release is
-> tagged on JitPack. Coordinates will be `com.github.N0v4ont0p.ticktree:ticktree-core` /
-> `:ticktree-ftc`. Do not use them yet.
-
 Add JitPack, then TickTree, then **make sure your command library is also on the classpath** (see
 the warning below):
 
@@ -59,8 +56,8 @@ repositories {
     maven { url = 'https://repo.dairy.foundation/releases' }   // SolversLib
 }
 dependencies {
-    implementation 'com.github.N0v4ont0p.ticktree:ticktree-core:TODO'
-    implementation 'com.github.N0v4ont0p.ticktree:ticktree-ftc:TODO'
+    implementation 'com.github.N0v4ont0p.Ticktree:ticktree-core:v0.1.0'
+    implementation 'com.github.N0v4ont0p.Ticktree:ticktree-ftc:v0.1.0'
     implementation 'org.solverslib:core:0.3.4'   // ← YOU must add this yourself (see below)
 }
 ```
@@ -69,8 +66,8 @@ dependencies {
 
 ```groovy
 dependencies {
-    implementation 'com.github.N0v4ont0p.ticktree:ticktree-core:TODO'
-    implementation 'com.github.N0v4ont0p.ticktree:ticktree-ftc:TODO'
+    implementation 'com.github.N0v4ont0p.Ticktree:ticktree-core:v0.1.0'
+    implementation 'com.github.N0v4ont0p.Ticktree:ticktree-ftc:v0.1.0'
     implementation 'org.ftclib.ftclib:core:2.1.1'   // ← YOU must add this yourself (see below)
 }
 ```

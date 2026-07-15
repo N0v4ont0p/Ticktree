@@ -34,8 +34,8 @@ repositories {
         maven { url = 'https://repo.dairy.foundation/releases' }
     }
     dependencies {
-        implementation 'com.github.N0v4ont0p.ticktree:ticktree-core:TODO'
-        implementation 'com.github.N0v4ont0p.ticktree:ticktree-ftc:TODO'
+        implementation 'com.github.N0v4ont0p.Ticktree:ticktree-core:v0.1.0'
+        implementation 'com.github.N0v4ont0p.Ticktree:ticktree-ftc:v0.1.0'
         implementation 'org.solverslib:core:0.3.4'   // you supply this — see warning
     }
     ```
@@ -44,8 +44,8 @@ repositories {
 
     ```groovy
     dependencies {
-        implementation 'com.github.N0v4ont0p.ticktree:ticktree-core:TODO'
-        implementation 'com.github.N0v4ont0p.ticktree:ticktree-ftc:TODO'
+        implementation 'com.github.N0v4ont0p.Ticktree:ticktree-core:v0.1.0'
+        implementation 'com.github.N0v4ont0p.Ticktree:ticktree-ftc:v0.1.0'
         implementation 'org.ftclib.ftclib:core:2.1.1'   // you supply this — see warning
     }
     ```
@@ -56,8 +56,6 @@ repositories {
     `ticktree-ftc` will *not* pull the command library in for you. If you hit a runtime
     `NoClassDefFoundError` mentioning `com/arcrobotics/...` or `com/seattlesolvers/...`, that line is
     missing. Most teams already have it in their `build.gradle`.
-
-> `TODO` = the release tag once TickTree is published to JitPack (not yet).
 
 ## 2. Two nodes you need to know
 

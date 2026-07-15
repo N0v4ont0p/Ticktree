@@ -21,6 +21,11 @@ PLAN §10.5).
       catch a multi-module publishing regression (this is exactly the class of bug PLAN §12.1
       cites from JitPack's own issue tracker).
 
+✅ **v0.1.0 released (2026-07-15).** All of the above were completed for the first tag, and the
+`v0.1.0` JitPack build was verified end-to-end (Round 17): a scratch consumer resolved both modules
+from real `https://jitpack.io` over the network and compiled against them — see §5 for the exact
+verified coordinate string, which every consumer copies.
+
 ✅ **As of Round 15, the coverage gate is GREEN** — `ticktree-core` measured 100.00% line / 100.00%
 branch (see `ticktree-core/build/reports/jacoco/test/html/index.html` after running
 `./gradlew :ticktree-core:jacocoTestReport`). The Round 14 gap (89%/80%, `StatefulActionNode` at 0%)
@@ -72,16 +77,31 @@ what changed since the previous tag; a `CHANGELOG.md` can be introduced later if
 Releases page stops being sufficient (e.g. once there's enough history that a single browsable
 file is more useful than paging through tags).
 
-## 5. Tag format
+## 5. Tag format and the verified coordinate string
 
-Plain SemVer, no `v` prefix inconsistency — use `v0.1.0`, `v0.1.1`, `v0.2.0`, etc. (JitPack reads
-the tag verbatim as the version string consumers depend on, so pick the format once and keep it
-consistent — `com.github.N0v4ont0p.ticktree:ticktree-core:v0.1.0`, not a mix of `0.1.0` and
-`v0.1.0` across tags).
+Plain SemVer with a `v` prefix — use `v0.1.0`, `v0.1.1`, `v0.2.0`, etc. JitPack reads the tag
+verbatim as the version string consumers depend on, so keep the format consistent across tags.
+
+**Verified coordinate casing (Round 17 — do not re-discover this each release):**
+
+```
+com.github.N0v4ont0p.Ticktree:ticktree-core:<tag>
+com.github.N0v4ont0p.Ticktree:ticktree-ftc:<tag>
+```
+
+- The group is `com.github.N0v4ont0p.` **`Ticktree`** — **capital T**, matching the GitHub repo's
+  canonical name (`gh api repos/N0v4ont0p/ticktree --jq .full_name` → `N0v4ont0p/Ticktree`). The
+  lowercase form `com.github.N0v4ont0p.ticktree` did **not** have a successful JitPack build and
+  should not be published. (The git remote URL is lowercase because GitHub URLs are
+  case-insensitive; the JitPack group ID is not — use the canonical casing.)
+- The version is the tag verbatim, i.e. `v0.1.0` (with the `v`). JitPack's API reported a bare
+  `0.1.0` as also built-ok, but the tag-exact `v0.1.0` is what was verified end-to-end and what the
+  README/docs publish — keep to it.
 
 ## 6. After tagging
 
-- Confirm the tag actually built on JitPack (check `https://jitpack.io/com/github/N0v4ont0p/ticktree/<tag>/build.log`
+- Confirm the tag actually built on JitPack (check `https://jitpack.io/com/github/N0v4ont0p/Ticktree/<tag>/build.log`,
+  or `https://jitpack.io/api/builds/com.github.N0v4ont0p.Ticktree/<tag>` for a quick `"ok"` status,
   after requesting the artifact once — JitPack builds on first request, not automatically on tag push).
 - This is also the point where the docs Pages workflow and any community posting (Chief Delphi,
   Discord — see PLAN §14) happen, **after** confirming the JitPack build succeeded for real, not
