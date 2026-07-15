@@ -1,10 +1,15 @@
 # JitPack build configuration for TickTree (PLAN.md §12.1).
 # Pin the JDK so JitPack builds with a known toolchain; TickTree emits Java 8 bytecode
-# via `--release 8` in each module regardless of the build JDK.
+# via `--release 8` (core) / sourceCompatibility 1.8 (ftc) regardless of the build JDK.
+# Re-verified Phase 9: AGP 8.5.2's minimum supported JDK is 17, and nothing else in the build
+# assumes a newer toolchain — openjdk17 remains correct. JitPack's build image ships the
+# Android SDK with ANDROID_HOME preset (confirmed Round 4, docs.jitpack.io/android), so no
+# extra SDK/license setup is needed here.
 jdk:
   - openjdk17
 
-# NOTE (Phase 9): publishing config (maven-publish) is not wired up yet. Once it is, JitPack
-# will build the two modules and expose them as:
+# maven-publish is wired in both modules (Phase 9). On a tagged build, JitPack publishes:
 #   com.github.N0v4ont0p.ticktree:ticktree-core:<tag>
 #   com.github.N0v4ont0p.ticktree:ticktree-ftc:<tag>
+# (ticktree-ftc depends on ticktree-core via `api`, verified in its published .pom/.module —
+# see RELEASING.md.)

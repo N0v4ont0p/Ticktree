@@ -5,6 +5,7 @@
 
 plugins {
     id 'java-library'
+    id 'maven-publish'
 }
 
 // Java 8 BYTECODE via `--release 8` (PLAN.md §8.4 explicitly prefers --release over the older
@@ -31,5 +32,18 @@ dependencies {
 test {
     useJUnitPlatform {
         includeEngines 'junit-jupiter', 'jqwik'
+    }
+}
+
+java {
+    withSourcesJar()
+    withJavadocJar()
+}
+
+publishing {
+    publications {
+        release(MavenPublication) {
+            from components.java   // the jar + its compile-scope deps (none, here) — standard java-library publish
+        }
     }
 }

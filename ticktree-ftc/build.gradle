@@ -22,7 +22,10 @@ android {
     }
 
     publishing {
-        singleVariant('release')   // the variant JitPack publishes (PLAN.md §12)
+        singleVariant('release') {   // the variant JitPack publishes (PLAN.md §12)
+            withSourcesJar()
+            withJavadocJar()
+        }
     }
 
     testOptions {

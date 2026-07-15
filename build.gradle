@@ -7,5 +7,8 @@ allprojects {
     // JitPack derives the real group from the GitHub path (com.github.N0v4ont0p.ticktree);
     // this local value keeps off-JitPack builds coherent.
     group = 'com.github.N0v4ont0p.ticktree'
-    version = '0.0.1-SNAPSHOT'
+    // 0.1.0 — first real version (PLAN.md §11): SemVer 0.x, but the node catalog, fluent builder,
+    // introspection, and FTC bridge are all feature-complete per §11's 1.0 criteria (minus the
+    // on-robot proof), so this is no longer a 0.0.1-SNAPSHOT placeholder.
+    version = '0.1.0'
 }
